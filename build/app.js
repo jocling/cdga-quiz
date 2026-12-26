@@ -185,12 +185,13 @@ function quiz(){
   const R=ROUNDS[cur],exam=R.mode==="模考",id=R.ids[R.i],q=qById(id),a=R.ans[id]||{},shown=!exam&&a.c;
   let h=topbar("go('home')",R.title,`${exam?`<span class="timer" id="timer"></span>`:""}<span class="pill">${R.i+1}/${R.ids.length}</span>`);
   h+=qCard(q,shown?a:null,exam?a.c:null,!shown);
-  if(shown&&a.c!==q.answer)h+=`<div class="ask">为什么错？选一个才能继续</div><div class="reason">${REASONS.map(r=>`<button class="${a.r===r?"on":""}" onclick="setReason('${r}')">${r}</button>`).join("")}</div>`;
+  if(shown&&a.c!==q.answer&&a.r)h+=`<div class="ask">错因（点别的可以改）</div><div class="reason">${REASONS.map(r=>`<button class="${a.r===r?"on":""}" onclick="setReason('${r}')">${r}</button>`).join("")}</div>`;
   if(exam){h+=`<h2>答题卡 · 已答 ${R.ids.filter(x=>R.ans[x]&&R.ans[x].c).length}/${R.ids.length}</h2><div class="sheet">${R.ids.map((x,i)=>`<button class="${R.ans[x]&&R.ans[x].c?"on":""} ${i===R.i?"cur":""}" onclick="jump(${i})">${i+1}</button>`).join("")}</div>`}
   app.innerHTML=h;
   const last=R.i===R.ids.length-1;
   if(exam){nb.innerHTML=`<div class="two"><button class="ghost" ${R.i?"":"disabled"} onclick="jump(${R.i-1})">上一题</button><button onclick="${last?"submitExam()":`jump(${R.i+1})`}">${last?"交卷":"下一题"}</button></div>`;
     const f=()=>{const ms=R.end-Date.now();if(ms<=0){finishExam();return}const el=document.getElementById("timer");if(el)el.textContent=`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,"0")}`};f();clearInterval(tick);tick=setInterval(f,1000)}
+  else if(a.c&&a.c!==q.answer&&!a.r)nb.innerHTML=`<div class="ask">为什么错？选一个继续</div><div class="reason">${REASONS.map(r=>`<button onclick="setReason('${r}')">${r}</button>`).join("")}</div>`;
   else nb.innerHTML=`<button ${!a.c||(a.c!==q.answer&&!a.r)?"disabled":""} onclick="nextQ()">${last?"完成":"下一题"}</button>`;
   nb.style.display="block"}
 // 旧题库的错项解析大多是套模板生成的（“依据中列出的是……没有……”），没有信息量，不显示
