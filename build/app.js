@@ -85,6 +85,8 @@ function startCold(ch){const n=chOf(ch)[2]>=6?10:5;newRound("冷做-"+ch,"冷做
 function startChapter(ch,prev){newRound("章节-"+ch,"章节",ch,`第 ${ch} 章 · 章节练习`,Q.filter(q=>q.ch===ch).sort(kpSort).map(q=>q.id),prev)}
 // 全部：整个题库 1000 道，按章号、知识点排，做到哪存到哪；随时退出，下次接着做
 function startAll(prev){newRound('全部','全部',0,`全部 ${Q.length} 题`,Q.slice().sort((a,b)=>a.ch-b.ch||kpSort(a,b)).map(q=>q.id),prev)}
+// 时事：带 news 字段的题，考点来自教材，背景是当年的新规和热点
+function startNews(prev){newRound('时事','时事',0,'时事场景题',Q.filter(q=>q.news).sort((a,b)=>a.ch-b.ch||kpSort(a,b)).map(q=>q.id),prev)}
 function startWrong(ch){const ids=Q.filter(q=>(!ch||q.ch===ch)&&inWrongBook(q.id)).sort((a,b)=>a.ch-b.ch||kpSort(a,b)).map(q=>q.id);
   if(!ids.length){toast("错题本是空的");return}
   newRound(ch?"错题-"+ch:"错题-全部","错题",ch||0,ch?`第 ${ch} 章 · 错题`:"错题本 · 全部",ids)}
@@ -93,6 +95,7 @@ function redo(key){const R=ROUNDS[key],prev=roundScore(R);
   if(R.mode==="章节"){startChapter(R.ch,prev);return}
   if(R.mode==="混合"){startMixed(R.ids.length);return}
   if(R.mode==="全部"){startAll(prev);return}
+  if(R.mode==="时事"){startNews(prev);return}
   newRound(key,R.mode,R.ch,R.title,R.ids,prev)}
 function byWeight(n){const raw=CH.map(c=>({ch:c[0],x:c[2]*n/100}));raw.forEach(r=>r.k=Math.floor(r.x));
   let left=n-raw.reduce((s,r)=>s+r.k,0);raw.slice().sort((a,b)=>(b.x-b.k)-(a.x-a.k)).slice(0,left).forEach(r=>r.k++);return raw}
@@ -167,6 +170,7 @@ function home(){
     <div class="card"><b>混合练习</b><div class="kp">按题量从各章抽，优先没做过的和做错的</div><div class="btns">
       ${M&&!M.done?`<button class="pri" onclick="openQuiz('混合')">继续 ${roundStatus("混合").t.replace("进行中 ","")}</button>`:""}
       <button onclick="startMixed(20)">${M&&!M.done?"重新抽 ":"抽 "}20 题</button><button onclick="startMixed(50)">${M&&!M.done?"重新抽 ":"抽 "}50 题</button></div></div>
+    <div class="card"><b>时事场景题 · ${Q.filter(q=>q.news).length} 道</b><div class="kp">用今年的新规和 AI 热点出题，考的仍是教材里的知识点</div><div class="btns">${(R=>!R?`<button class="pri" onclick="startNews()">开始</button>`:R.done?`<button class="pri" onclick="go('result','时事')">查看</button><button onclick="redo('时事')">重做</button>`:`<button class="pri" onclick="openQuiz('时事')">继续 ${roundStatus("时事").t.replace("进行中 ","")}</button>`)(ROUNDS["时事"])}</div></div>
     <div class="card"><b>模考</b><div class="kp">和真考一样：100 题 · 100 分钟 · 每章按考试题量从题库抽${le?` · 上次 ${le.score} 分（${le.date}）`:""}</div><div class="btns">
       ${E&&!E.done?`<button class="pri" onclick="openQuiz('模考')">继续 · 剩 ${Math.max(0,Math.round((E.end-Date.now())/60000))} 分钟</button>`:`<button class="pri" onclick="startExam()">开始模考</button>`}</div></div>`;
   app.innerHTML=h;nb.innerHTML="";nb.style.display="none"}
@@ -193,10 +197,10 @@ function quiz(){
 const TPL=/依据中列出的是/;
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function qCard(q,a,picked,active){ // a：已判的作答 {c,r}；picked：模考已选；active：可点
-  let h=`<div class="card"><div class="meta">第 ${q.ch} 章 ${chOf(q.ch)[1]} · ${q.id}</div><div class="stem">${esc(q.stem)}</div>`;
+  let h=`<div class="card"><div class="meta">第 ${q.ch} 章 ${chOf(q.ch)[1]} · ${q.id}${q.news?` <span class="tag">时事场景</span>`:""}</div><div class="stem">${esc(q.stem)}</div>`;
   for(const k of "ABCD"){let c="";if(a){if(k===q.answer)c="ok";else if(k===a.c)c="no"}else if(picked===k)c="pick";
     h+=`<button class="opt ${c}" ${active?`onclick="pick('${k}')"`:"disabled"}><b>${k}</b><span>${esc(q.options[k])}</span></button>`;if(a&&q.why[k]&&!TPL.test(q.why[k]))h+=`<div class="why">${esc(q.why[k].replace(/^[对错]。/,""))}</div>`}
-  if(a)h+=`<div class="quote"><div class="lb">原文 · ${q.page.book?`书页 ${q.page.book}｜`:""}PDF 页 ${q.page.pdf}</div>${esc(q.quote)}</div><div class="kp">${q.kp?`知识点 ${q.kp} · `:""}帽子：${q.hat}${q.kp?` · 讲解稿第 ${q.ch} 章搜 ${q.kp}`:""}</div>`;
+  if(a)h+=`<div class="quote"><div class="lb">原文 · ${q.page.book?`书页 ${q.page.book}｜`:""}PDF 页 ${q.page.pdf}</div>${esc(q.quote)}</div>${q.news?`<div class="kp">时事背景：${esc(q.news)}。考点仍以教材为准</div>`:""}<div class="kp">${q.kp?`知识点 ${q.kp} · `:""}帽子：${q.hat}${q.kp?` · 讲解稿第 ${q.ch} 章搜 ${q.kp}`:""}</div>`;
   return h+`</div>`}
 function log(R,q,c,r,extra){A.push({qid:q.id,ch:q.ch,kp:q.kp,ts:new Date().toISOString(),mode:R.mode,chosen:c,correct:c===q.answer,reason:r,sec:null,round:R.key+"@"+R.start,...(extra||{})});dirty=true}
 function pick(k){const R=ROUNDS[cur],q=qById(R.ids[R.i]);
