@@ -195,7 +195,8 @@ def check_bank(path):
             if not q.get("quote"):
                 e.append("quote 空")
             elif srcs[ch] is None:
-                e.append("没有原文文件")
+                if (CDGA / "01 原文").is_dir():  # 只有仓库、没有教材时跳过原文核对
+                    e.append("没有原文文件")
             elif not in_source(q["quote"], srcs[ch]):
                 e.append("quote 原文里搜不到")
             if ch not in lecs:

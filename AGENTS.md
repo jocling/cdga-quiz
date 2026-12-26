@@ -20,7 +20,7 @@ CDGA 刷题器：手机上用的单页网页，1000 道题，每个选项都有�
 1. `git pull --rebase`（网页同步会不断提交 `records/`，不先拉会冲突）
 2. 改文件
 3. `python3 build/build.py`
-4. `python3 build/check_cdga.py bank data/questions.json`，要显示“全部过”
+4. `python3 build/check_cdga.py bank data/questions.json`，要显示“全部过”（没有教材原文时，会自动跳过引文核对）
 5. `python3 -m http.server`，用手机宽度（390px）实际答几道：答对、答错选原因、错题本、刷新后继续
 6. 提交并推送。页面改动较大时，先给她看效果
 
